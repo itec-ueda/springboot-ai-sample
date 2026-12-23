@@ -5,6 +5,7 @@ GitHub Flow をベースに、実装の前に spec を人が確認する段階�
 
 ## 原則
 
+- **すべての変更をチケットに紐づける。** 誤字の修正や設定変更も例外にしない。
 - すべての変更は PR を通す。`main` に直接 push しない。
 - **マージは人間だけが行う。** AI は PR の作成までを担い、PR のマージも、それに代わるローカルでのマージと push もしない。
 - マージは merge commit で行う。squash と rebase は使わない。
@@ -17,18 +18,18 @@ GitHub Flow をベースに、実装の前に spec を人が確認する段階�
 |---|---|---|---|
 | `feature/NNNN-<slug>` | `main` | `main` | チケットの実装 |
 | `feature/NNNN-<slug>-spec` | 対応する feature | 対応する feature | spec と ADR の作成 |
-| `docs/<slug>` | `main` | `main` | チケットの追加、文書の変更 |
-| `chore/<slug>` | `main` | `main` | 設定など、その他の変更 |
+| `ticket/NNNN-<slug>` | `main` | `main` | チケットの追加と見直し。そのチケットのファイルだけを変更する |
 
 - `NNNN-<slug>` はチケットのファイル名に合わせる(例: `docs/tickets/0001-walking-skeleton.md` → `feature/0001-walking-skeleton`)。
 - 末尾の `-spec` は spec 用ブランチの目印なので、チケットの slug には `spec` を含めない。
-- `docs/` と `chore/` はチケットなしでよい。アプリの振る舞いを変えるものはチケットを切る。
+- 細かい修正は、負債返済用のチケットにまとめてよい。対象はチケットの「やること」に列挙する。
+- 作業中にチケットの範囲外で直したい点を見つけたら、その場で直さず人に伝え、別のチケットで扱う。
 
 ## 流れ
 
 状態の意味は [tickets/README.md](tickets/README.md) を参照。
 
-1. **チケット**: `docs/` ブランチで作成し、`main` にマージする。`ready` になるまで次へ進まない。
+1. **チケット**: `ticket/` ブランチで作成し、`main` にマージする。`ready` になるまで次へ進まない。
 2. **feature を切る**: `main` から feature を切り、push する。
 3. **spec**: feature から `-spec` を切る。最初のコミットでチケットを `in-progress` にする。spec と ADR を書き、feature 宛ての PR を作る。
 4. **spec の確認**: 人が確認してマージする。マージされるまで実装を始めない。

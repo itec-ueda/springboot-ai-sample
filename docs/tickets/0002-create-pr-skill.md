@@ -1,7 +1,7 @@
 ---
 id: "0002"
 title: 人が内容を確認してから、決まった形式の PR を作れるスキルがある
-status: in-progress
+status: review
 created: 2026-12-23
 ---
 

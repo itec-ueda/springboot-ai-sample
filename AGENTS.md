@@ -5,6 +5,7 @@ AI エージェント(Claude Code、GitHub Copilot)共通の指示。
 ## 必ず守ること
 
 - PR をマージしない。マージは人間だけが行う。
+- PR は `create-pr` スキル(`.claude/skills/create-pr/SKILL.md`)の手順で作る。手順の途中で、人がタイトルと本文を OK するまで、push も PR 作成もしない。
 - `main` に直接コミット、push しない。force push をしない。
 - チケットに紐づかない変更をしない。範囲外で直したい点を見つけたら、直さずに人に伝える。
 - チケットを `ready` または `done` にするのは、人の了承を得てからにする。

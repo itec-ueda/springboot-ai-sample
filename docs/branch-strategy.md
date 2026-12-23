@@ -1,6 +1,6 @@
 # ブランチ戦略
 
-GitHub Flow をベースに、実装の前に spec を人が確認する段階を加える。
+GitHub Flow をベースに、必要に応じて、実装の前に spec を人が確認する段階を加える。
 `main` は、いつでも起動でき、テストが通る状態を保つ。
 
 ## 原則
@@ -17,7 +17,7 @@ GitHub Flow をベースに、実装の前に spec を人が確認する段階�
 | ブランチ | 切る元 | PR の宛先 | 用途 |
 |---|---|---|---|
 | `feature/NNNN-<slug>` | `main` | `main` | チケットの実装 |
-| `feature/NNNN-<slug>-spec` | 対応する feature | 対応する feature | spec と ADR の作成 |
+| `feature/NNNN-<slug>-spec` | 対応する feature | 対応する feature | spec と ADR の作成(spec が必要な場合) |
 | `ticket/NNNN-<slug>` | `main` | `main` | チケットの追加と見直し。そのチケットのファイルだけを変更する |
 
 - `NNNN-<slug>` はチケットのファイル名に合わせる(例: `docs/tickets/0001-walking-skeleton.md` → `feature/0001-walking-skeleton`)。
@@ -31,11 +31,21 @@ GitHub Flow をベースに、実装の前に spec を人が確認する段階�
 
 1. **チケット**: `ticket/` ブランチで作成し、`main` にマージする。`ready` になるまで次へ進まない。
 2. **feature を切る**: `main` から feature を切り、push する。
-3. **spec**: feature から `-spec` を切る。最初のコミットでチケットを `in-progress` にする。spec と ADR を書き、feature 宛ての PR を作る。
-4. **spec の確認**: 人が確認してマージする。マージされるまで実装を始めない。
-5. **実装と検証**: feature で行う。終わったらチケットを `review` にし、`main` 宛ての PR を作る。
-6. **完了**: 人が確認して OK を出したら、AI がチケットを `done` に変えるコミットだけを push する。その後、人がマージする。
-7. **片付け**: マージ済みのブランチと worktree を削除する。
+3. **spec の要否を決める**: AI がチケットとリポジトリの現状を確認し、要否を理由とともに提案する。決めるのは人。
+4. **spec(必要な場合)**: feature から `-spec` を切る。spec と ADR を書き、feature 宛ての PR を作る。
+5. **spec の確認(必要な場合)**: 人が確認してマージする。マージされるまで実装を始めない。
+6. **実装と検証**: feature で行う。終わったらチケットを `review` にし、`main` 宛ての PR を作る。
+7. **完了**: 人が確認して OK を出したら、AI がチケットを `done` に変えるコミットだけを push する。その後、人がマージする。
+8. **片付け**: マージ済みのブランチと worktree を削除する。
+
+チケットは、着手後の最初のコミットで `in-progress` にする(spec を作る場合は `-spec`、作らない場合は feature)。
+
+### spec の要否
+
+チケットには書かず、着手するときに判断する。概要だけで切ったチケットもあり、リポジトリの状態も変わるため。
+
+- **作る目安**: 設計の選択肢が複数ある、API やデータの形を新しく決める、影響が広い範囲に及ぶ。
+- **作らない目安**: チケットの内容から直し方がほぼ決まる。誤字の修正や小さな設定変更など。
 
 ### spec の扱い
 
@@ -67,7 +77,7 @@ git worktree add .worktrees/0001-walking-skeleton --no-track -b feature/0001-wal
 cd .worktrees/0001-walking-skeleton
 git push -u origin feature/0001-walking-skeleton
 
-# spec
+# spec(必要な場合)
 git switch -c feature/0001-walking-skeleton-spec
 
 # spec の PR がマージされたら

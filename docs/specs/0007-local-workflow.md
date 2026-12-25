@@ -104,7 +104,7 @@ created: 2026-12-25
 
 ## ADR の候補
 
-- 標準の進め方をローカルにし、PR は `workflow.mode` で選ぶ: 未定
+- 標準の進め方をローカルにし、PR は `workflow.mode` で選ぶ: [ADR-0001](../adr/0001-local-by-default.md)
 
 ## 分からなかったこと
 

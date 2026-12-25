@@ -1,7 +1,7 @@
 ---
 id: "0004"
 title: 複数のチケットに効く判断を、理由とともに ADR として残せるスキルがある
-status: ready
+status: in-progress
 created: 2026-12-25
 ---
 

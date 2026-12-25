@@ -2,6 +2,7 @@ package workflow;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +34,15 @@ public class Merge {
         this.dir = dir;
         this.in = in;
         this.out = out;
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (System.console() == null || !System.console().isTerminal()) {
+            System.out.println("マージは人だけが行います。人が、ターミナルで直接実行してください。");
+            System.exit(1);
+        }
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+        System.exit(new Merge(Path.of("").toAbsolutePath(), in, System.out).run());
     }
 
     int run() throws IOException {

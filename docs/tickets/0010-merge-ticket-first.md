@@ -1,7 +1,7 @@
 ---
 id: "0010"
 title: チケットが main にマージされるまで、次の作業に進まない
-status: ready
+status: done
 created: 2026-12-25
 ---
 

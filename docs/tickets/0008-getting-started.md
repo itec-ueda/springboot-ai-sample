@@ -1,7 +1,7 @@
 ---
 id: "0008"
 title: 初めての人が、clone した後に迷わず AI との開発を始められる
-status: in-progress
+status: done
 created: 2026-12-25
 ---
 

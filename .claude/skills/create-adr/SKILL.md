@@ -35,6 +35,8 @@ AI は会話が変わると経緯を覚えていない。理由が残ってい�
 | 実装前 | `feature/NNNN-<slug>-spec`。spec を作らないチケットでは、ADR だけを書く |
 | 実装中 | `feature/NNNN-<slug>` |
 
+`implement-tdd` スキルを始めた時点から「実装中」とする。まだコードを書いていなくても同じ。
+
 違うブランチにいたら、`docs/branch-strategy.md` の手順で用意する。
 チケットが `ready` なら、最初のコミットで `in-progress` にする。
 

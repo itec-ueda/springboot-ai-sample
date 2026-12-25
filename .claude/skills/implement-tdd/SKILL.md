@@ -27,10 +27,13 @@ description: チケット(spec があれば spec も)を入力に、受け入れ
 |---|---|
 | チケットを特定できない | どのチケットか人に聞く |
 | `status` が `draft` | `create-ticket` スキルで内容を固める |
+| `ready` のチケットが `main` にない | 先に人のマージが必要だと伝える。マージ依頼がまだなければ `create-pr` スキルで作る |
 | `status` が `done` | マージ依頼が残っていれば、`create-pr` スキルの「作った後」に沿って同じマージ依頼で直す。マージ済みなら、別のチケットにするかを人に聞く |
 | spec を作るか決まっていない | 要否を理由とともに提案し、人に決めてもらう |
 | spec を作ると決まったが、`docs/specs/NNNN-<slug>.md` が feature にない | spec がなければ `create-spec` スキルで作る。未マージなら、人のマージを待つ |
 | 実装前の ADR を書いた `-spec` ブランチが、feature にマージされていない | 人のマージを待つ。マージ依頼がまだなければ `create-pr` スキルで作る |
+
+`main` のチケットを、`git grep "^status" main -- "docs/tickets/NNNN-*"` で確かめる(PR では、`git fetch` してから `origin/main` を見る)。何も出ないか `draft` なら、`ready` のチケットが `main` にない。
 
 spec を作るかどうかは、会話と `docs/specs/NNNN-<slug>.md` の有無(feature と `-spec` ブランチの両方)から判断する。`-spec` ブランチには ADR だけのこともあるので、ブランチがあるだけで「spec を作る」とみなさない。分からなければ「決まっていない」とみなす。
 

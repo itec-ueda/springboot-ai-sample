@@ -25,6 +25,7 @@ AI がチケットの行間を推測で埋めたまま実装することを防�
 
 対象のチケットを読む。番号の指定がなければ、ブランチ名の `NNNN` から特定する。
 
+- `main` のチケットを、`git grep "^status" main -- "docs/tickets/NNNN-*"` で確かめる(PR では、`git fetch` してから `origin/main` を見る)。何も出ないか `draft` なら、**何も変更せずに止まる**。先に人のマージが必要だと伝え、マージ依頼がまだなければ `create-pr` スキルで作るよう案内する。`main` でも作業中のブランチでも `draft` なら、次の項目に従う。
 - `status` が `ready` か `in-progress` でなければ、spec を作らずに止まる。`draft` なら、先に `create-ticket` スキルで内容を固めるよう案内する。
 - ブランチが `feature/NNNN-<slug>-spec` でなければ、`docs/branch-strategy.md` の手順で用意する。
 - `ready` なら、最初のコミットで `in-progress` にする。

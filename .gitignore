@@ -3,3 +3,21 @@
 
 # 個人用の設定
 .claude/settings.local.json
+
+# ビルドの出力
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE のファイル
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+bin/

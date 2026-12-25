@@ -27,7 +27,7 @@ description: チケット(spec があれば spec も)を入力に、受け入れ
 |---|---|
 | チケットを特定できない | どのチケットか人に聞く |
 | `status` が `draft` | `create-ticket` スキルで内容を固める |
-| `status` が `review` か `done` | 直しなら `in-progress` に戻すか、別のチケットにするかを人に聞く |
+| `status` が `done` | PR が開いていれば、`create-pr` スキルの「PR を作った後」に沿って同じ PR で直す。マージ済みなら、別のチケットにするかを人に聞く |
 | spec を作るか決まっていない | 要否を理由とともに提案し、人に決めてもらう |
 | spec を作ると決まったが、`docs/specs/NNNN-<slug>.md` が feature にない | spec がなければ `create-spec` スキルで作る。PR が未マージなら、人のマージを待つ |
 | 実装前の ADR を書いた `-spec` ブランチが、feature にマージされていない | 人のマージを待つ。PR がまだなければ `create-pr` スキルで作る |
@@ -91,7 +91,7 @@ OK の後に確認の内容を変える必要が出たときも同じ。テス�
 **全テストの成功、全条件の OK、コミットのどれかが欠けていれば、完了と言わない。** 残っていることと、それを終えるのに必要なことを伝える。
 
 そろっていれば、`create-pr` スキルで `main` 宛ての PR にすることを案内して終える。
-チケットの `status` は `in-progress` のままにする。`review` への変更、push、PR は `create-pr` で行う。
+チケットの `status` は `in-progress` のままにする。`done` への変更、push、PR は `create-pr` で行う。
 
 ## 途中で止まる場面
 

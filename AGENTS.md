@@ -11,6 +11,7 @@ AI エージェント(Claude Code、GitHub Copilot)共通の指示。
 - チケットを `ready` または `done` にするのは、人の了承を得てからにする。
 - spec の要否は、着手時にチケットとリポジトリの現状を確認して提案し、人に決めてもらう。
 - spec を作る場合は、その PR がマージされるまで実装を始めない。
+- 実装は `implement-tdd` スキル(`.claude/skills/implement-tdd/SKILL.md`)の手順で進める。人が確認一覧を OK するまで、テストも実装も書かない。
 
 ## 作業を始める前に読むもの
 

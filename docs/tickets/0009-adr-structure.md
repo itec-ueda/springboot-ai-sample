@@ -1,7 +1,7 @@
 ---
 id: "0009"
 title: ADR を、決定と理由から読める構成にする
-status: ready
+status: in-progress
 created: 2026-12-25
 ---
 

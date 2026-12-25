@@ -19,6 +19,7 @@ import java.util.stream.Stream;
  */
 public class Merge {
 
+    private static final String MAIN = "main";
     private static final String REQUESTS = ".merge-requests";
 
     private final Path dir;
@@ -46,6 +47,7 @@ public class Merge {
     }
 
     private int selectAndMerge() throws IOException, Stop {
+        checkMode();
         List<Request> requests = readRequests();
         if (requests.isEmpty()) {
             throw new Stop("マージ待ちの変更はありません。AI に「マージできるようにして」と頼むと、ここに並びます。");
@@ -55,24 +57,115 @@ public class Merge {
         if (request == null) {
             return cancel();
         }
+        check(request);
         showDetail(request);
         if (!ask(request.target() + " にマージしますか? (y/N): ").equalsIgnoreCase("y")) {
             return cancel();
         }
-        mergeToMain(request);
-        out.println();
-        out.println(request.target() + " にマージしました。");
-        cleanUp(request);
+        if (request.target().equals(MAIN)) {
+            merge(root, request);
+            finish(request);
+            removeWorktree(findWorktree(request.branch()));
+            deleteBranch(root, request);
+        } else {
+            Path worktree = findWorktree(request.branch());
+            mergeInWorktree(worktree, request);
+            finish(request);
+            deleteBranch(worktree, request);
+        }
         return 0;
     }
 
-    private void mergeToMain(Request request) throws IOException, Stop {
+    private void checkMode() throws IOException, Stop {
+        String mode = tryGit(root, "config", "--get", "workflow.mode").output();
+        if (mode.equals("pr")) {
+            throw new Stop("PR で進める設定になっています。GitHub でマージしてください。");
+        }
+        if (!mode.isEmpty()) {
+            throw new Stop("git の設定 workflow.mode が、知らない値になっています: " + mode + System.lineSeparator()
+                    + "ローカルで進めるなら、git config --local --unset workflow.mode で設定を消してください。");
+        }
+    }
+
+    /** マージできない状態なら、何も変えないうちに止める。 */
+    private void check(Request request) throws IOException, Stop {
+        String current = git(root, "branch", "--show-current");
+        if (!current.equals(MAIN)) {
+            throw new Stop("元のフォルダのブランチが main ではありません: " + root + System.lineSeparator()
+                    + "そのフォルダで git switch main を実行してから、やり直してください。");
+        }
+        checkClean(root);
+
+        Result head = tryGit(root, "rev-parse", "--verify", "--quiet", "refs/heads/" + request.branch());
+        if (head.exitCode() != 0) {
+            throw new Stop("ブランチがありません: " + request.branch() + System.lineSeparator()
+                    + "マージ済みなら、まとめのファイルを消してください: " + request.file());
+        }
+        if (!head.output().equals(request.commit())) {
+            throw new Stop("人が OK した後に、変更が加わっています: " + request.branch() + System.lineSeparator()
+                    + "AI に、まとめの作り直しを頼んでください。");
+        }
+
+        Path worktree = findWorktree(request.branch());
+        if (worktree != null) {
+            checkClean(worktree);
+        } else if (!request.target().equals(MAIN)) {
+            throw new Stop("作業用のフォルダがありません: " + request.branch() + System.lineSeparator()
+                    + "AI に、worktree の用意を頼んでください。");
+        }
+        checkConflict(request);
+    }
+
+    private void checkClean(Path folder) throws IOException, Stop {
+        String changes = git(folder, "status", "--porcelain");
+        if (!changes.isEmpty()) {
+            throw new Stop("コミットしていない変更があります: " + folder + System.lineSeparator() + changes
+                    + System.lineSeparator() + "コミットするか、取り消してから、やり直してください。AI に頼むこともできます。");
+        }
+    }
+
+    private void checkConflict(Request request) throws IOException, Stop {
+        Result result = tryGit(root, "merge-tree", "--write-tree", "--name-only", "--no-messages",
+                request.target(), request.commit());
+        if (result.exitCode() == 1) {
+            // 1行目はツリーの ID、2行目からが衝突したファイル
+            String files = String.join(System.lineSeparator() + "  ", result.output().lines().skip(1).toList());
+            throw new Stop("マージ先の変更と衝突しています:" + System.lineSeparator() + "  " + files
+                    + System.lineSeparator() + "AI に「" + request.target() + " を取り込んで、衝突を直して」と頼んでください。");
+        }
+        if (result.exitCode() != 0) {
+            throw new Stop("衝突の有無を調べられませんでした。git 2.38 以降が必要です。" + System.lineSeparator()
+                    + result.output());
+        }
+    }
+
+    private void merge(Path folder, Request request) throws IOException, Stop {
         Path message = writeMessage(request);
         try {
-            git(root, "merge", "-q", "--no-ff", "-F", message.toString(), request.commit());
+            git(folder, "merge", "-q", "--no-ff", "-F", message.toString(), request.commit());
+        } catch (Stop stop) {
+            tryGit(folder, "merge", "--abort");
+            throw stop;
         } finally {
             Files.delete(message);
         }
+    }
+
+    /** spec は feature にマージする。続けて実装できるように、worktree は feature に切り替えて残す。 */
+    private void mergeInWorktree(Path worktree, Request request) throws IOException, Stop {
+        git(worktree, "switch", "-q", request.target());
+        try {
+            merge(worktree, request);
+        } catch (Stop stop) {
+            git(worktree, "switch", "-q", request.branch());
+            throw stop;
+        }
+    }
+
+    private void finish(Request request) throws IOException {
+        Files.delete(request.file());
+        out.println();
+        out.println(request.target() + " にマージしました。");
     }
 
     /** PR がなくても経緯を読めるように、タイトルとまとめをマージのコミットに残す。 */
@@ -81,14 +174,27 @@ public class Merge {
         return Files.writeString(message, request.title() + "\n\n" + request.body() + "\n");
     }
 
-    private void cleanUp(Request request) throws IOException, Stop {
-        Path worktree = findWorktree(request.branch());
-        if (worktree != null) {
-            git(root, "worktree", "remove", worktree.toString());
+    /** マージは済んでいるので、片付けに失敗しても止めず、残ったものを示す。 */
+    private void removeWorktree(Path worktree) throws IOException {
+        if (worktree == null) {
+            return;
         }
-        git(root, "branch", "-d", request.branch());
-        Files.delete(request.file());
-        out.println("作業用のブランチとフォルダを片付けました。");
+        Result result = tryGit(root, "worktree", "remove", worktree.toString());
+        if (result.exitCode() == 0) {
+            out.println("作業用のフォルダを片付けました。");
+        } else {
+            out.println("消しきれなかったフォルダがあります。使っている画面やプログラムを閉じてから、消してください: " + worktree);
+        }
+    }
+
+    private void deleteBranch(Path folder, Request request) throws IOException {
+        Result result = tryGit(folder, "branch", "-d", request.branch());
+        if (result.exitCode() == 0) {
+            out.println("ブランチを片付けました: " + request.branch());
+        } else {
+            out.println("ブランチを消せませんでした: " + request.branch());
+            out.println(result.output());
+        }
     }
 
     /** ブランチを開いている worktree。なければ null。 */
@@ -138,6 +244,10 @@ public class Merge {
         out.println();
         out.println(request.humanBody());
         out.println();
+        long notOk = request.results().stream().filter(result -> !result.equals("OK")).count();
+        if (notOk > 0) {
+            out.println("注意: 「OK」でない受け入れ条件が " + notOk + " 件あります。");
+        }
     }
 
     private String changeSize(Request request) throws IOException, Stop {

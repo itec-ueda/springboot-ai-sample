@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.StringReader;
@@ -15,6 +16,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
@@ -134,6 +137,170 @@ class MergeTests {
         mergeFrom(other, "1\ny\n");
 
         assertThat(root.resolve("feature-0001-coupon.txt")).exists();
+    }
+
+    @Test
+    void specはfeatureにマージしてworktreeを残す() throws Exception {
+        String main = git(root, "rev-parse", "main");
+        Path worktree = specReady();
+        String before = git(root, "rev-parse", "feature/0001-coupon");
+        String change = git(root, "rev-parse", "feature/0001-coupon-spec");
+
+        String output = merge("1\ny\n");
+
+        assertThat(output).contains("feature/0001-coupon にマージしました");
+        assertThat(git(root, "log", "-1", "--format=%P", "feature/0001-coupon")).isEqualTo(before + " " + change);
+        assertThat(git(root, "rev-parse", "main")).isEqualTo(main);
+        assertThat(git(root, "branch", "--list", "feature/0001-coupon-spec")).isEmpty();
+        assertThat(git(worktree, "branch", "--show-current")).isEqualTo("feature/0001-coupon");
+        assertThat(worktree.resolve("spec.md")).exists();
+        assertThat(requestFile("feature/0001-coupon-spec")).doesNotExist();
+    }
+
+    @Test
+    void 元のフォルダにコミットしていない変更があれば止まる() throws Exception {
+        ready();
+        write(root.resolve("app.txt"), "途中の変更\n");
+
+        assertStopped("コミットしていない変更", root.getFileName().toString());
+    }
+
+    @Test
+    void worktreeにコミットしていない変更があれば止まる() throws Exception {
+        write(ready().resolve("new.txt"), "途中の変更\n");
+
+        assertStopped("コミットしていない変更", "0001-coupon");
+    }
+
+    @Test
+    void 衝突するならファイル名を示して止まる() throws Exception {
+        Path worktree = worktree("feature/0001-coupon", "main");
+        write(worktree.resolve("app.txt"), "feature の変更\n");
+        commitAll(worktree, "feature の変更");
+        request("feature/0001-coupon", "main", "タイトル - 0001", "OK");
+        write(root.resolve("app.txt"), "main の変更\n");
+        commitAll(root, "main の変更");
+
+        assertStopped("衝突", "app.txt", "main を取り込んで");
+    }
+
+    @Test
+    void specが衝突しても止まりブランチを切り替えない() throws Exception {
+        Path worktree = specReady();
+        git(worktree, "switch", "-q", "feature/0001-coupon");
+        write(worktree.resolve("spec.md"), "feature 側の spec\n");
+        commitAll(worktree, "feature 側の変更");
+        git(worktree, "switch", "-q", "feature/0001-coupon-spec");
+
+        assertStopped("衝突", "spec.md", "feature/0001-coupon を取り込んで");
+        assertThat(git(worktree, "branch", "--show-current")).isEqualTo("feature/0001-coupon-spec");
+    }
+
+    @Test
+    void 元のフォルダがmainでなければ止まる() throws Exception {
+        ready();
+        git(root, "switch", "-q", "-c", "other");
+
+        assertStopped("main ではありません", "git switch main");
+    }
+
+    @Test
+    void OKの後にコミットが増えていたら止まる() throws Exception {
+        Path worktree = ready();
+        write(worktree.resolve("later.txt"), "後から足した変更\n");
+        commitAll(worktree, "後から足した変更");
+
+        assertStopped("OK した後に", "まとめの作り直し");
+    }
+
+    @Test
+    void ブランチがなければ止まる() throws Exception {
+        request("main", "main", "タイトル - 0001", "OK");
+        String text = Files.readString(requestFile("main")).replace("branch: main", "branch: feature/0009-gone");
+        write(requestFile("main"), text);
+
+        assertStopped("ブランチがありません", "feature/0009-gone");
+    }
+
+    @Test
+    void 進め方がPRなら止まる() throws Exception {
+        ready();
+        git(root, "config", "workflow.mode", "pr");
+
+        assertStopped("GitHub でマージ");
+    }
+
+    @Test
+    void 進め方が知らない値なら止まる() throws Exception {
+        ready();
+        git(root, "config", "workflow.mode", "abc");
+
+        assertStopped("workflow.mode", "abc");
+    }
+
+    @Test
+    void OKでない受け入れ条件があれば注意してからマージできる() throws Exception {
+        changeReady("feature/0001-coupon", "main", "タイトル - 0001", "OK", "未確認");
+
+        String output = merge("1\ny\n");
+
+        assertThat(output).containsSubsequence("注意", "1 件", "マージしますか");
+        assertThat(root.resolve("feature-0001-coupon.txt")).exists();
+    }
+
+    @Test
+    void すべてOKなら注意を出さない() throws Exception {
+        ready();
+
+        assertThat(merge("1\n\n")).doesNotContain("注意");
+    }
+
+    /** Windows では、使用中のファイルがあるとフォルダを消せない。 */
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void フォルダを消しきれなくてもマージは成功とし場所を示す() throws Exception {
+        Path worktree = ready();
+        Path used = worktree.resolve(".merge-requests/used.txt");
+        write(used, "使用中\n");
+
+        String output;
+        try (var _ = new FileInputStream(used.toFile())) {
+            output = merge("1\ny\n");
+        }
+
+        assertThat(exitCode).isZero();
+        assertThat(output).contains("main にマージしました", "消しきれなかったフォルダ", "0001-coupon");
+        assertThat(root.resolve("feature-0001-coupon.txt")).exists();
+        assertThat(git(root, "branch", "--list", "feature/0001-coupon")).isEmpty();
+        assertThat(requestFile("feature/0001-coupon")).doesNotExist();
+    }
+
+    void assertStopped(String... messages) throws Exception {
+        String refs = git(root, "for-each-ref");
+        String status = git(root, "status", "--porcelain");
+        String worktrees = git(root, "worktree", "list");
+
+        String output = merge("1\ny\n");
+
+        assertThat(output).contains(messages).doesNotContain("にマージしました");
+        assertThat(exitCode).isEqualTo(1);
+        assertThat(git(root, "for-each-ref")).isEqualTo(refs);
+        assertThat(git(root, "status", "--porcelain")).isEqualTo(status);
+        assertThat(git(root, "worktree", "list")).isEqualTo(worktrees);
+        assertThat(root.resolve(".merge-requests")).isNotEmptyDirectory();
+    }
+
+    Path ready() throws Exception {
+        return changeReady("feature/0001-coupon", "main", "タイトル - 0001", "OK");
+    }
+
+    Path specReady() throws Exception {
+        Path worktree = worktree("feature/0001-coupon", "main");
+        git(worktree, "switch", "-q", "-c", "feature/0001-coupon-spec");
+        write(worktree.resolve("spec.md"), "設計\n");
+        commitAll(worktree, "spec を追加");
+        request("feature/0001-coupon-spec", "feature/0001-coupon", "spec: 設計を追加 - 0001");
+        return worktree;
     }
 
     /** worktree で変更をコミットし、人の OK が済んだ状態にする。 */

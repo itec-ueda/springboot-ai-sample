@@ -1,6 +1,9 @@
 # worktree の置き場所
 .worktrees/
 
+# ローカルで進めるときの、マージ待ちのまとめ
+.merge-requests/
+
 # 個人用の設定
 .claude/settings.local.json
 

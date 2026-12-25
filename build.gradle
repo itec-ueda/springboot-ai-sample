@@ -25,6 +25,17 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+sourceSets {
+	test {
+		// マージのスクリプト(merge.cmd、merge.sh の本体)もテストする
+		java.srcDir 'tools'
+	}
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
+	// @Execution(CONCURRENT) を付けたテストだけを並行に動かす
+	systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+	systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
+	systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', '8'
 }

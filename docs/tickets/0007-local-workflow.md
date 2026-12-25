@@ -1,7 +1,7 @@
 ---
 id: "0007"
 title: push も PR もせず、ローカルだけでチケットからマージまで進められる
-status: ready
+status: done
 created: 2026-12-25
 ---
 

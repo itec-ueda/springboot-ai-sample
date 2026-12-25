@@ -4,7 +4,19 @@
       "Bash(gh pr merge*)",
       "Bash(*gh.exe* pr merge*)",
       "PowerShell(gh pr merge*)",
-      "PowerShell(*gh.exe* pr merge*)"
+      "PowerShell(*gh.exe* pr merge*)",
+      "Bash(./merge.*)",
+      "Bash(merge.cmd*)",
+      "Bash(sh *merge.sh*)",
+      "Bash(bash *merge.sh*)",
+      "Bash(cmd*merge.cmd*)",
+      "Bash(java *Merge.java*)",
+      "PowerShell(.\\merge.cmd*)",
+      "PowerShell(./merge.*)",
+      "PowerShell(merge.cmd*)",
+      "PowerShell(& *merge.cmd*)",
+      "PowerShell(cmd*merge.cmd*)",
+      "PowerShell(java *Merge.java*)"
     ]
   }
 }

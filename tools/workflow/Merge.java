@@ -56,7 +56,52 @@ public class Merge {
             return cancel();
         }
         showDetail(request);
-        return cancel();
+        if (!ask(request.target() + " にマージしますか? (y/N): ").equalsIgnoreCase("y")) {
+            return cancel();
+        }
+        mergeToMain(request);
+        out.println();
+        out.println(request.target() + " にマージしました。");
+        cleanUp(request);
+        return 0;
+    }
+
+    private void mergeToMain(Request request) throws IOException, Stop {
+        Path message = writeMessage(request);
+        try {
+            git(root, "merge", "-q", "--no-ff", "-F", message.toString(), request.commit());
+        } finally {
+            Files.delete(message);
+        }
+    }
+
+    /** PR がなくても経緯を読めるように、タイトルとまとめをマージのコミットに残す。 */
+    private Path writeMessage(Request request) throws IOException {
+        Path message = Files.createTempFile("merge-message", ".txt");
+        return Files.writeString(message, request.title() + "\n\n" + request.body() + "\n");
+    }
+
+    private void cleanUp(Request request) throws IOException, Stop {
+        Path worktree = findWorktree(request.branch());
+        if (worktree != null) {
+            git(root, "worktree", "remove", worktree.toString());
+        }
+        git(root, "branch", "-d", request.branch());
+        Files.delete(request.file());
+        out.println("作業用のブランチとフォルダを片付けました。");
+    }
+
+    /** ブランチを開いている worktree。なければ null。 */
+    private Path findWorktree(String branch) throws IOException, Stop {
+        Path worktree = null;
+        for (String line : git(root, "worktree", "list", "--porcelain").lines().toList()) {
+            if (line.startsWith("worktree ")) {
+                worktree = Path.of(line.substring("worktree ".length()));
+            } else if (line.equals("branch refs/heads/" + branch)) {
+                return worktree;
+            }
+        }
+        return null;
     }
 
     private int cancel() {

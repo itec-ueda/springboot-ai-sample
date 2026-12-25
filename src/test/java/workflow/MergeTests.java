@@ -16,8 +16,13 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
-/** 使い捨てのリポジトリを作り、マージのスクリプトの振る舞いを確かめる。 */
+/** 使い捨てのリポジトリを作り、マージのスクリプトの振る舞いを確かめる。リポジトリはテストごとに別なので、並行に動かす。 */
+@Execution(ExecutionMode.CONCURRENT)
 class MergeTests {
 
     @TempDir
@@ -71,6 +76,64 @@ class MergeTests {
             .contains("1 ファイル(+2 -0)")
             .contains("クーポンの割引を足した。", "| AC1: 条件1 | OK | テスト |")
             .doesNotContain("AI 向けの文脈");
+    }
+
+    @Test
+    void 確定するとマージのコミットを作りタイトルとまとめを残す() throws Exception {
+        changeReady("feature/0001-coupon", "main", "feat: クーポンを差し引く - 0001", "OK");
+        String before = git(root, "rev-parse", "main");
+        String change = git(root, "rev-parse", "feature/0001-coupon");
+
+        String output = merge("1\ny\n");
+
+        assertThat(exitCode).isZero();
+        assertThat(output).contains("main にマージしました");
+        assertThat(git(root, "log", "-1", "--format=%P", "main")).isEqualTo(before + " " + change);
+        assertThat(git(root, "log", "-1", "--format=%s", "main")).isEqualTo("feat: クーポンを差し引く - 0001");
+        assertThat(git(root, "log", "-1", "--format=%b", "main"))
+            .contains("## 概要", "クーポンの割引を足した。", "| AC1: 条件1 | OK | テスト |");
+        assertThat(root.resolve("feature-0001-coupon.txt")).exists();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "", "\n", "0\ny\n", "2\ny\n", "abc\ny\n", "1\n", "1\n\n", "1\nn\n", "1\nyes?\n" })
+    void 確定しなければ何も変えない(String input) throws Exception {
+        Path worktree = changeReady("feature/0001-coupon", "main", "feat: クーポンを差し引く - 0001", "OK");
+        String before = git(root, "for-each-ref");
+
+        String output = merge(input);
+
+        assertThat(exitCode).isZero();
+        assertThat(output).contains("マージしていません");
+        assertThat(git(root, "for-each-ref")).isEqualTo(before);
+        assertThat(git(root, "status", "--porcelain")).isEmpty();
+        assertThat(requestFile("feature/0001-coupon")).exists();
+        assertThat(worktree).exists();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "feature/0001-coupon", "ticket/0001-coupon" })
+    void 実装とチケットはmainにマージしてブランチとworktreeとまとめを消す(String branch) throws Exception {
+        Path worktree = changeReady(branch, "main", "タイトル - 0001");
+        changeReady("feature/0002-other", "main", "別の変更 - 0002");
+
+        merge("%d\ny\n".formatted(branch.startsWith("feature") ? 1 : 2));
+
+        assertThat(git(root, "branch", "--list", branch)).isEmpty();
+        assertThat(worktree).doesNotExist();
+        assertThat(requestFile(branch)).doesNotExist();
+        assertThat(git(root, "branch", "--list", "feature/0002-other")).isNotEmpty();
+        assertThat(requestFile("feature/0002-other")).exists();
+    }
+
+    @Test
+    void worktreeの中から実行してもマージできる() throws Exception {
+        changeReady("feature/0001-coupon", "main", "feat: クーポンを差し引く - 0001");
+        Path other = worktree("feature/0002-other", "main");
+
+        mergeFrom(other, "1\ny\n");
+
+        assertThat(root.resolve("feature-0001-coupon.txt")).exists();
     }
 
     /** worktree で変更をコミットし、人の OK が済んだ状態にする。 */

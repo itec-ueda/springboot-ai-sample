@@ -10,6 +10,7 @@ AI エージェント(Claude Code、GitHub Copilot)共通の指示。
 - チケットに紐づかない変更をしない。範囲外で直したい点を見つけたら、直さずに人に伝える。
 - チケットを `ready` または `done` にするのは、人の了承を得てからにする。
 - spec の要否は、着手時にチケットとリポジトリの現状を確認して提案し、人に決めてもらう。
+- spec は `create-spec` スキル(`.claude/skills/create-spec/SKILL.md`)の手順で `docs/specs/` に作る。
 - spec を作る場合は、その PR がマージされるまで実装を始めない。
 
 ## 作業を始める前に読むもの

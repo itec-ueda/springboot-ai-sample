@@ -1,7 +1,7 @@
 ---
 id: "0006"
 title: PR をマージするだけで、チケットも完了になる
-status: in-progress
+status: done
 created: 2026-12-25
 ---
 

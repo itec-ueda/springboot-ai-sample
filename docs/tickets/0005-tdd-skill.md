@@ -1,7 +1,7 @@
 ---
 id: "0005"
 title: spec またはチケットから、人が確認したテスト一覧に沿って TDD で実装できるスキルがある
-status: in-progress
+status: review
 created: 2026-12-25
 ---
 

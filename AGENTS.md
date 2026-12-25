@@ -11,6 +11,7 @@ AI エージェント(Claude Code、GitHub Copilot)共通の指示。
 - チケットを `ready` または `done` にするのは、人の了承を得てからにする。
 - spec の要否は、着手時にチケットとリポジトリの現状を確認して提案し、人に決めてもらう。
 - spec を作る場合は、その PR がマージされるまで実装を始めない。
+- 複数のチケットに効く判断は、`create-adr` スキル(`.claude/skills/create-adr/SKILL.md`)の手順で `docs/adr/` に ADR として残す。採否は人が決める。
 
 ## 作業を始める前に読むもの
 

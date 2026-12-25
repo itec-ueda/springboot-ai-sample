@@ -1,7 +1,7 @@
 ---
 id: "0001"
 title: clone してすぐローカルで起動し、ヘルスチェックが通る Spring Boot アプリがある
-status: ready
+status: in-progress
 created: 2026-12-23
 ---
 

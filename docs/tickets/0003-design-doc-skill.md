@@ -1,7 +1,7 @@
 ---
 id: "0003"
 title: チケットから、人が設計を確認できる spec を作れるスキルがある
-status: ready
+status: in-progress
 created: 2026-12-25
 ---
 

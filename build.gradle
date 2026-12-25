@@ -25,6 +25,13 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+sourceSets {
+	test {
+		// マージのスクリプト(merge.cmd、merge.sh の本体)もテストする
+		java.srcDir 'tools'
+	}
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }
